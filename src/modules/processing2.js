@@ -267,11 +267,16 @@ const processVideo = async (node) => {
             canv.height = newHeight;
         }
 
-        removeBlurryStart(node);
+        // note: intentionally do NOT call removeBlurryStart here. When "Blur
+        // media on load" is enabled, the temporary blur must stay applied until
+        // detection makes its first decision, otherwise videos appear instantly
+        // and blur-on-load is skipped for videos (Issue #174). The temp blur is
+        // removed in processVideoDetections() once a decision is made.
 
         if (!canReadVideoFrames(node, ctx)) {
             // can't be analysed: don't run a detection loop that would fail on every frame
             node.dataset.HBstatus = STATUSES.ERROR;
+            removeBlurryStart(node); // no detection decision will ever come
             console.log("HB== video frames can't be read (no CORS)", node);
             return;
         }
@@ -331,6 +336,9 @@ const processVideoDetections = (result, video) => {
         shouldBlur
             ? video.classList.add("hb-blur")
             : video.classList.remove("hb-blur");
+        // remove the temporary "blur on load" class now that a real detection
+        // decision has been made (Issue #174)
+        removeBlurryStart(video);
     }
 };
 export { processImage, processVideo };
